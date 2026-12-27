@@ -26,8 +26,8 @@ is_running() {
   pid="$(cat "$PID_FILE")"
   kill -0 "$pid" 2>/dev/null || return 1
   # OS 再起動後などに、同じ PID が無関係なプロセスに再利用されている場合を除外する
-  command -v ps >/dev/null 2>&1 || return 0
-  args="$(ps -o args= -p "$pid" 2>/dev/null)" || return 1
+  # (ps が無い・-p 非対応で確認できない場合は、二重起動を避けるため起動中とみなす)
+  args="$(ps -o args= -p "$pid" 2>/dev/null)" || return 0
   [[ "$args" == *claude* ]]
 }
 
