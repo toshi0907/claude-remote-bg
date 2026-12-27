@@ -11,7 +11,7 @@ git clone https://github.com/toshi0907/claude-remote-bg.git
 cd claude-remote-bg
 chmod +x claude-remote.sh
 
-# 作業ディレクトリを作成し、指定して起動 (省略時は $HOME)
+# 作業ディレクトリを作成し、指定して起動
 mkdir -p "$HOME/projects"
 
 # 初回のみ: 作業ディレクトリを trust する (詳細は「フォルダの trust」を参照)
@@ -39,6 +39,8 @@ WORK_DIR="$HOME/projects" ./claude-remote.sh trust
 # Claude Code が起動したら /exit (または Ctrl+C 2回) で終了
 ```
 
+※ ホームディレクトリ (`$HOME`) の trust は Claude Code に保存されず、そのセッション限りです。`WORK_DIR` の既定値は `$HOME` のため、`trust` / `start` / `restart` ではプロジェクト用ディレクトリを `WORK_DIR` に指定してください (`$HOME` のまま `trust` を実行するとエラーになります)。
+
 trust の状態はディレクトリごとに `~/.claude.json` の `projects["<ディレクトリの絶対パス>"].hasTrustDialogAccepted` に保存されます。
 一度 trust すれば次回以降は不要です。`WORK_DIR` を別のディレクトリに変更した場合は、そのディレクトリでも同じ手順を行ってください。
 
@@ -54,7 +56,9 @@ jq --arg d "$HOME/projects" '.projects[$d].hasTrustDialogAccepted' ~/.claude.jso
 ## 使い方
 
 ```bash
-./claude-remote.sh trust     # 対話モードで作業ディレクトリを trust
+export WORK_DIR="$HOME/projects"   # 作業ディレクトリを指定 ($HOME 以外)
+
+./claude-remote.sh trust    # 対話モードで作業ディレクトリを trust
 ./claude-remote.sh start    # 起動
 ./claude-remote.sh stop     # 停止
 ./claude-remote.sh restart  # 再起動

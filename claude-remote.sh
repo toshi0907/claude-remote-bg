@@ -51,8 +51,13 @@ trust() {
     echo "エラー: 作業ディレクトリが存在しません: $WORK_DIR" >&2
     exit 1
   fi
+  # Claude Code はホームディレクトリの trust を保存しない (そのセッション限り)
+  if [[ "$(cd "$WORK_DIR" && pwd -P)" == "$(cd "$HOME" && pwd -P)" ]]; then
+    echo "エラー: ホームディレクトリの trust は保存されません。WORK_DIR にプロジェクト用ディレクトリを指定してください。" >&2
+    exit 1
+  fi
   echo "作業ディレクトリを trust します: $WORK_DIR"
-  echo "確認ダイアログで「Yes, I trust this folder」を選択し、終了後は /exit または Ctrl+C で終了してください。"
+  echo "確認ダイアログで「Yes, I trust this folder」を選択し、Claude Code が起動したら /exit (または Ctrl+C 2回) で終了してください。"
   cd "$WORK_DIR"
   exec claude
 }
