@@ -231,6 +231,9 @@ install_systemd() {
   work="$(CDPATH='' cd -- "$WORK_DIR" && pwd)"
   state="$(CDPATH='' cd -- "$STATE_DIR" && pwd)"
 
+  # ブロックが壊れている場合に登録が中途半端にならないよう、登録より先に行う
+  if bashrc_has_block; then uninstall_bashrc; fi
+
   # systemd はシェルの設定を読まないため、現在の PATH を引き継ぐ (claude の検索にも使う)
   mkdir -p "$UNIT_DIR"
   cat >"$UNIT_FILE" <<EOF
@@ -258,8 +261,6 @@ EOF
   user_systemctl daemon-reload
   user_systemctl enable "$UNIT_NAME"
   echo "systemd ユーザーサービスを登録しました: $UNIT_FILE (作業ディレクトリ: $work)"
-
-  if bashrc_has_block; then uninstall_bashrc; fi
 
   # ログアウト後も動作を続け、OS 起動時にログイン無しで起動するために必要
   if ! loginctl --no-ask-password enable-linger >/dev/null 2>&1; then
