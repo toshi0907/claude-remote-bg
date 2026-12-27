@@ -15,7 +15,8 @@ chmod +x claude-remote.sh
 mkdir -p "$HOME/projects"
 
 # 初回のみ: 作業ディレクトリを trust する (詳細は「フォルダの trust」を参照)
-(cd "$HOME/projects" && claude)   # 信頼確認ダイアログで「Yes」を選び、/exit で終了
+WORK_DIR="$HOME/projects" ./claude-remote.sh trust
+# 確認ダイアログで「Yes」を選び、/exit で終了
 
 WORK_DIR="$HOME/projects" ./claude-remote.sh start
 
@@ -33,8 +34,8 @@ Claude Code は、初めて起動するディレクトリで「このフォル�
 そのため、**`WORK_DIR` に指定するディレクトリは、事前に一度対話モードで trust しておいてください。**
 
 ```bash
-cd "$HOME/projects"   # WORK_DIR に指定するディレクトリ
-claude                # 信頼確認ダイアログで「Yes, I trust this folder」を選択
+WORK_DIR="$HOME/projects" ./claude-remote.sh trust
+# 確認ダイアログで「Yes, I trust this folder」を選択
 # Claude Code が起動したら /exit (または Ctrl+C 2回) で終了
 ```
 
@@ -53,6 +54,7 @@ jq --arg d "$HOME/projects" '.projects[$d].hasTrustDialogAccepted' ~/.claude.jso
 ## 使い方
 
 ```bash
+./claude-remote.sh trust     # 対話モードで作業ディレクトリを trust
 ./claude-remote.sh start    # 起動
 ./claude-remote.sh stop     # 停止
 ./claude-remote.sh restart  # 再起動

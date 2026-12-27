@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # claude remote-control をバックグラウンド(nohup)で起動・管理するスクリプト
-# 使い方: ./claude-remote.sh {start|stop|restart|status|log}
+# 使い方: ./claude-remote.sh {trust|start|stop|restart|status|log}
 #
 # 環境変数で上書き可能:
 #   WORK_DIR  claude を起動する作業ディレクトリ (既定: $HOME)
@@ -42,6 +42,21 @@ start() {
   fi
 }
 
+trust() {
+  if ! command -v claude >/dev/null 2>&1; then
+    echo "エラー: claude コマンドが見つかりません。Claude Code をインストールしてPATHを通してください。" >&2
+    exit 1
+  fi
+  if [[ ! -d "$WORK_DIR" ]]; then
+    echo "エラー: 作業ディレクトリが存在しません: $WORK_DIR" >&2
+    exit 1
+  fi
+  echo "作業ディレクトリを trust します: $WORK_DIR"
+  echo "確認ダイアログで「Yes, I trust this folder」を選択し、終了後は /exit または Ctrl+C で終了してください。"
+  cd "$WORK_DIR"
+  exec claude
+}
+
 stop() {
   if ! is_running; then
     echo "起動していません"
@@ -71,13 +86,14 @@ status() {
 }
 
 case "${1:-}" in
+  trust)   trust ;;
   start)   start ;;
   stop)    stop ;;
   restart) stop; start ;;
   status)  status ;;
   log)     tail -n 50 -f "$LOG_FILE" ;;
   *)
-    echo "使い方: $0 {start|stop|restart|status|log}" >&2
+    echo "使い方: $0 {trust|start|stop|restart|status|log}" >&2
     exit 1
     ;;
 esac
