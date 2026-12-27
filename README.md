@@ -64,7 +64,25 @@ export WORK_DIR="$HOME/projects"   # 作業ディレクトリを指定 ($HOME �
 ./claude-remote.sh restart  # 再起動
 ./claude-remote.sh status   # 状態確認
 ./claude-remote.sh log      # ログ表示 (tail -f)
+./claude-remote.sh install-bashrc    # シェル起動時の自動起動を設定
+./claude-remote.sh uninstall-bashrc  # 自動起動の設定を削除
 ```
+
+## シェル起動時の自動起動 (.bashrc)
+
+`~/.bashrc` に、対話シェルを開いたときに `start` を実行する設定を追加できます。
+先に作業ディレクトリの trust を済ませ、手動で `start` できることを確認してから設定してください。
+
+```bash
+WORK_DIR="$HOME/projects" ./claude-remote.sh install-bashrc    # 設定を追加
+./claude-remote.sh uninstall-bashrc                            # 設定を削除
+```
+
+- 既に起動中の場合は何もしません。複数のターミナルを同時に開いても、`flock` による排他で二重起動を防ぎます (`flock` が無い環境では排他は行われません)。
+- `install-bashrc` を再実行しても設定は重複せず、新しい内容に置き換わります。`WORK_DIR` / `STATE_DIR` の変更時や、このスクリプトを移動したときは再実行してください。
+- `STATE_DIR` を変えて手動起動したものは別インスタンスとして扱われます。
+- `stop` で停止しても、次にシェルを開くと再び起動します。止めたままにするには `uninstall-bashrc` を実行してください。
+- 起動はバックグラウンドで行われ、結果は表示されません。`status` で停止中の場合は、手動で `start` を実行するとエラーを確認できます。
 
 ## 環境変数
 
