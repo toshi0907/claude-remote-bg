@@ -52,7 +52,7 @@ trust() {
     exit 1
   fi
   # Claude Code はホームディレクトリの trust を保存しない (そのセッション限り)
-  if [[ "$(cd "$WORK_DIR" && pwd -P)" == "$(cd "$HOME" && pwd -P)" ]]; then
+  if [[ "$WORK_DIR" -ef "$HOME" ]]; then
     echo "エラー: ホームディレクトリの trust は保存されません。WORK_DIR にプロジェクト用ディレクトリを指定してください。" >&2
     exit 1
   fi
