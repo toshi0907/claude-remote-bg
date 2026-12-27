@@ -1,6 +1,6 @@
 # claude-remote-bg
 
-`claude remote-control` をバックグラウンド (nohup) で起動・管理するスクリプトです。
+`claude remote-control` をバックグラウンド (nohup または systemd ユーザーサービス) で起動・管理するスクリプトです。
 
 ## クイックスタート
 
@@ -30,7 +30,7 @@ WORK_DIR="$HOME/projects" ./claude-remote.sh start
 ## フォルダの trust (初回のみ)
 
 Claude Code は、初めて起動するディレクトリで「このフォルダのファイルを信頼するか」を確認するダイアログを表示します。
-本スクリプトは `nohup` でバックグラウンド起動するためダイアログに応答できず、trust されていないディレクトリでは `claude remote-control` が起動に失敗します。
+本スクリプトはバックグラウンドで起動するためダイアログに応答できず、trust されていないディレクトリでは `claude remote-control` が起動に失敗します。
 そのため、**`WORK_DIR` に指定するディレクトリは、事前に一度対話モードで trust しておいてください。**
 
 ```bash
@@ -64,25 +64,34 @@ export WORK_DIR="$HOME/projects"   # 作業ディレクトリを指定 ($HOME �
 ./claude-remote.sh restart  # 再起動
 ./claude-remote.sh status   # 状態確認
 ./claude-remote.sh log      # ログ表示 (tail -f)
-./claude-remote.sh install-bashrc    # シェル起動時の自動起動を設定
-./claude-remote.sh uninstall-bashrc  # 自動起動の設定を削除
+./claude-remote.sh install-systemd    # systemd サービスとして登録 (自動起動)
+./claude-remote.sh uninstall-systemd  # systemd サービスの登録を削除
+./claude-remote.sh uninstall-bashrc   # 旧方式 (.bashrc) の自動起動設定を削除
 ```
 
-## シェル起動時の自動起動 (.bashrc)
+## 自動起動 (systemd)
 
-`~/.bashrc` に、対話シェルを開いたときに `start` を実行する設定を追加できます。
-先に作業ディレクトリの trust を済ませ、手動で `start` できることを確認してから設定してください。
+systemd のユーザーサービス (`claude-remote.service`) として登録し、OS 起動時に自動で起動できます。
+先に作業ディレクトリの trust を済ませ、手動で `start` できることを確認してから登録してください。
 
 ```bash
-WORK_DIR="$HOME/projects" ./claude-remote.sh install-bashrc    # 設定を追加
-./claude-remote.sh uninstall-bashrc                            # 設定を削除
+WORK_DIR="$HOME/projects" ./claude-remote.sh install-systemd    # 登録して起動
+./claude-remote.sh uninstall-systemd                            # 停止して登録を削除
 ```
 
-- 既に起動中の場合は何もしません。複数のターミナルを同時に開いても、`flock` による排他で二重起動を防ぎます (`flock` が無い環境では排他は行われません)。
-- `install-bashrc` を再実行しても設定は重複せず、新しい内容に置き換わります。`WORK_DIR` / `STATE_DIR` の変更時や、このスクリプトを移動したときは再実行してください。
-- `STATE_DIR` を変えて手動起動したものは別インスタンスとして扱われます。
-- `stop` で停止しても、次にシェルを開くと再び起動します。止めたままにするには `uninstall-bashrc` を実行してください。
-- 起動はバックグラウンドで行われ、結果は表示されません。`status` で停止中の場合は、手動で `start` を実行するとエラーを確認できます。
+- `systemctl --user` が使える環境が必要です (systemd 240 以降)。`sudo` は付けずに、対象ユーザーで実行してください。
+- ログイン前から起動し、ログアウト後も動作を続けるには linger が必要です。登録時に有効化を試み、権限が無い場合は警告を表示するので、案内される `sudo loginctl enable-linger <ユーザー名>` を実行してください。`uninstall-systemd` では linger は元に戻しません。
+- 異常終了した場合は 30 秒後に自動で再起動します (10 分間に 10 回まで)。正常終了した場合や `stop` で停止した場合は再起動しません。
+- 登録後は `start` / `stop` / `restart` / `status` / `log` が systemd のサービスを操作します。このとき `WORK_DIR` / `STATE_DIR` の指定は無視され、登録時の値が使われます。
+- `stop` で停止しても、次の OS 起動時には再び起動します。止めたままにするには `uninstall-systemd` を実行してください。
+- 登録時の `WORK_DIR` / `STATE_DIR` / `PATH` がサービスに保存されます。変更するときは `install-systemd` を再実行してください (サービスは再起動されます)。
+- `PATH` 以外のシェルの環境変数は引き継がれません。必要な場合は `systemctl --user edit claude-remote.service` で追加してください。
+
+### .bashrc の自動起動からの移行
+
+以前の `install-bashrc` は廃止しました。`install-systemd` を実行すると、`~/.bashrc` に追加された設定を自動で削除し、`nohup` で起動中のものを停止してからサービスを起動します (接続中のセッションは切断されます)。
+`install-bashrc` で `STATE_DIR` を指定していた場合は、同じ値を指定して `install-systemd` を実行してください。
+systemd を使わず `.bashrc` の設定だけを削除する場合は `uninstall-bashrc` を実行してください。
 
 ## 環境変数
 
